@@ -7,6 +7,7 @@ from opencc import OpenCC
 
 
 _TRADITIONAL_TO_SIMPLIFIED = OpenCC("t2s")
+_SIMPLIFIED_TO_TRADITIONAL = OpenCC("s2twp")
 
 # Languages written right to left: their pages and emails need ``dir="rtl"``.
 _RTL_LANGUAGES = frozenset({"ar", "fa", "he", "ur"})
@@ -21,6 +22,12 @@ _PARAGRAPH_BREAK = re.compile(r"(\n\s*\n)")
 def is_rtl(language: str) -> bool:
     """Whether a language tag such as ``ar`` or ``ar-SA`` is written right to left."""
     return language.replace("_", "-").split("-")[0].lower() in _RTL_LANGUAGES
+
+
+def is_cjk_zh(language: str) -> bool:
+    """Whether a language tag represents Simplified or Traditional Chinese."""
+    normalized = language.replace("_", "-").lower()
+    return normalized == "zh" or normalized.startswith("zh-")
 
 
 def isolate(text: str, language: str) -> str:
@@ -47,8 +54,11 @@ def _is_left_to_right(text: str) -> bool:
 
 def normalize_language(text: str, language: str) -> str:
     """Normalize generated text to the script implied by its language tag."""
-    if language.lower() == "zh":
+    normalized = language.replace("_", "-").lower()
+    if normalized in ("zh", "zh-cn", "zh-hans"):
         return _TRADITIONAL_TO_SIMPLIFIED.convert(text)
+    if normalized in ("zh-tw", "zh-hant", "zh-hk"):
+        return _SIMPLIFIED_TO_TRADITIONAL.convert(text)
     return text
 
 
@@ -123,6 +133,41 @@ LABELS = {
             "1. 降低当前 Profile 的过滤阈值\n"
             "2. 添加更多多样化的信息源\n"
             "3. 检查 AI 模型是否正常工作\n"
+        ),
+    },
+    "zh-tw": {
+        "header": "Horizon 每日速遞",
+        "source": "來源",
+        "background": "背景脈絡",
+        "discussion": "社群討論",
+        "references": "參考連結",
+        "tags": "標籤",
+        "tag_separator": "、",
+        "block_title": "**「{title}」**",
+        "selected_items": "從 {total} 則內容中篩選出 {selected} 則重要資訊。",
+        "overview_selected": "從 {total} 則內容中篩選出 {selected} 則重要資訊。",
+        "overview_details": "以下將逐則推送詳情，您可以只閱讀感興趣的主題。",
+        "card_digest_label": "完整日報",
+        "card_read_text": "閱讀全文",
+        "item_position": "第 {index}/{total} 則",
+        "published_at": "{dt.month}月{dt.day}日 {dt:%H:%M}",
+        "collapsible_empty": "已分析 {total} 則內容，暫無達到重要性門檻的資訊。",
+        "collapsible_details": "點擊下方新聞面板即可於飛書內展開閱讀全文。",
+        "title_daily": "Horizon {date} 日報",
+        "title_overview": "Horizon {date} 總覽",
+        "title_collapsible": "Horizon {date} 摺疊日報",
+        "wechat_budget_footer": "回覆任意訊息，以補充微信推播額度。",
+        "wechat_test_message": "# Horizon 微信推播測試\n\n這是一則測試訊息。",
+        "empty_analyzed": "已分析 {total} 則內容，但沒有達到重要性門檻的項目。",
+        "empty_body": (
+            "今日暫無重要動態，可能原因如下：\n"
+            "- 今日追蹤的資訊來源較為平靜\n"
+            "- AI 評分門檻設定過高\n"
+            "- 資訊來源種類有待擴充\n\n"
+            "建議調整：\n"
+            "1. 調降目前 Profile 的過濾門檻\n"
+            "2. 新增更多元的資訊來源\n"
+            "3. 檢查 AI 模型連線與設定是否正常\n"
         ),
     },
     "ru": {
@@ -232,7 +277,12 @@ LABELS = {
 
 def get_labels(language: str) -> dict[str, str]:
     """Return UI labels for a language tag, falling back to English."""
-    return LABELS.get(language.lower(), LABELS["en"])
+    normalized = language.replace("_", "-").lower()
+    if normalized in ("zh-hant", "zh-hk"):
+        normalized = "zh-tw"
+    elif normalized in ("zh-cn", "zh-hans"):
+        normalized = "zh"
+    return LABELS.get(normalized, LABELS["en"])
 
 
 def block_lead(title: str, language: str) -> str:

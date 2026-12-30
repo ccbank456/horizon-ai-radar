@@ -1,0 +1,44 @@
+{
+  "id": "ai-radar-tw",
+  "name": "AI Engineering & Systems Radar",
+  "display_names": {
+    "zh-tw": "AI 工程與系統雷達",
+    "zh": "AI 工程与系统雷达",
+    "en": "AI Engineering & Systems Radar"
+  },
+  "match": "match.md",
+  "analysis": "analysis.md",
+  "content": {
+    "analysis_max_chars": 2000,
+    "enrichment_max_chars": 10000,
+    "sampling": "head-middle-tail"
+  },
+  "enrichment": {
+    "prompt": "enrichment.md",
+    "blocks": [
+      {
+        "id": "summary",
+        "type": "section",
+        "tools": [],
+        "primary": true
+      },
+      {
+        "id": "engineering_takeaway",
+        "type": "section",
+        "tools": ["web_search"]
+      },
+      {
+        "id": "background",
+        "type": "section",
+        "tools": ["history_search", "web_search"],
+        "optional": true
+      },
+      {
+        "id": "community_discussion",
+        "type": "section",
+        "tools": [],
+        "optional": true
+      }
+    ]
+  }
+}

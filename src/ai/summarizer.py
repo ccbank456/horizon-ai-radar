@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 from .localization import (  # noqa: F401  (LABELS re-exported)
-    LABELS, block_lead, get_labels, isolate, isolate_ltr, normalize_language,
+    LABELS, block_lead, get_labels, is_cjk_zh, isolate, isolate_ltr, normalize_language,
 )
 from .markdown_utils import MARKDOWN_BACKSLASH_RE
 from ..common.links import encode_digest_url, http_link
@@ -233,12 +233,12 @@ class DailySummarizer:
         view = self.build_view(items, language)
         for group in view.groups:
             profile_name = _markdown_text(group.name, language)
-            if language == "zh":
+            if is_cjk_zh(language):
                 profile_name = _pangu(profile_name)
             toc_entries = [f"**{profile_name}**"]
             for view_item in group.items:
                 title = _markdown_text(view_item.title, language)
-                if language == "zh":
+                if is_cjk_zh(language):
                     title = _pangu(title)
                 toc_entries.append(
                     f"{view_item.index}. [{title}](#{view_item.anchor_id}) "
@@ -285,12 +285,12 @@ class DailySummarizer:
         view = self.build_view(items, language)
         for group in view.groups:
             profile_name = _markdown_text(group.name, language)
-            if language == "zh":
+            if is_cjk_zh(language):
                 profile_name = _pangu(profile_name)
             entries = [f"**{profile_name}**"]
             for view_item in group.items:
                 title = _markdown_text(view_item.title, language)
-                if language == "zh":
+                if is_cjk_zh(language):
                     title = _pangu(title)
                 url = _safe_url(view_item.item.url)
                 title_link = f"[{title}]({url})" if url else title
@@ -364,7 +364,7 @@ class DailySummarizer:
         )
         primary_content = _markdown_text(primary_block.content, language) if primary_block else ""
 
-        if language == "zh":
+        if is_cjk_zh(language):
             title = _pangu(title)
             summary = _pangu(summary)
             primary_content = _pangu(primary_content)
@@ -405,7 +405,7 @@ class DailySummarizer:
                     continue
                 block_title = _escape_markdown(block.title)
                 block_content = _markdown_text(block.content, language)
-                if language == "zh":
+                if is_cjk_zh(language):
                     block_title = _pangu(block_title)
                     block_content = _pangu(block_content)
                 lines.extend(["", f"{block_lead(block_title, language)} {block_content}"])

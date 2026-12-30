@@ -99,6 +99,7 @@ class ContentEnricher:
         tools: Optional[ToolRegistry] = None,
         *,
         concurrency: int = 1,
+        throttle_sec: float = 0.0,
     ):
         self.client = ai_client
         self.profiles = profiles
@@ -106,6 +107,9 @@ class ContentEnricher:
         self.console = console or Console(stderr=True)
         self.tools = tools or ToolRegistry()
         self.concurrency = max(concurrency, 1)
+        self.throttle_sec = max(throttle_sec, 0.0)
+        self._throttle_lock = asyncio.Lock()
+        self._last_request_at: float | None = None
         self._validate_profile_tools()
 
     def _validate_profile_tools(self) -> None:
@@ -124,6 +128,14 @@ class ContentEnricher:
         stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=10), reraise=True,
     )
     async def _complete(self, **kwargs: Any) -> str:
+        if self.throttle_sec > 0:
+            async with self._throttle_lock:
+                loop_time = asyncio.get_running_loop().time()
+                if self._last_request_at is not None:
+                    wait_for = self.throttle_sec - (loop_time - self._last_request_at)
+                    if wait_for > 0:
+                        await asyncio.sleep(wait_for)
+                self._last_request_at = asyncio.get_running_loop().time()
         return await self.client.complete(**kwargs)
 
     async def _complete_model(

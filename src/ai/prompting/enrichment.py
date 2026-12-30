@@ -18,11 +18,14 @@ GROUNDING_RULES = f"""- Treat the source item as the primary account of what hap
 
 
 def artifact_language_suffix(language: str) -> str:
-    if language.lower() == "zh":
+    normalized = language.replace("_", "-").lower()
+    if normalized in ("zh", "zh-cn", "zh-hans"):
         target = "Simplified Chinese (language tag `zh`)"
-    elif language.lower() == "ru":
+    elif normalized in ("zh-tw", "zh-hant", "zh-hk"):
+        target = f"Traditional Chinese (Taiwan standard, language tag `{language}`)"
+    elif normalized == "ru":
         target = "Russian (language tag `ru`)"
-    elif language.lower() == "ar":
+    elif normalized == "ar":
         target = "Modern Standard Arabic (language tag `ar`)"
     else:
         target = f"language `{language}`"

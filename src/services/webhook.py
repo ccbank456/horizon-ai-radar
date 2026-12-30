@@ -246,6 +246,12 @@ def redact_url(url: str) -> str:
             r"\1<redacted>",
             path,
         )
+    elif host == "api.telegram.org":
+        path = re.sub(
+            r"(?i)(/bot)[^/]+",
+            r"\1<redacted>",
+            path,
+        )
 
     return urlunsplit((parts.scheme, netloc, path, "", ""))
 
@@ -275,6 +281,12 @@ class WebhookNotifier:
                         or is structurally invalid
         """
         url = url.strip()
+        # Allow users to supply a bare Telegram Bot Token in TELEGRAM_WEBHOOK_URL.
+        if self.config.url_env == "TELEGRAM_WEBHOOK_URL" and re.fullmatch(
+            r"(?:bot)?\d+:[A-Za-z0-9_-]+", url
+        ):
+            token = url[3:] if url.startswith("bot") else url
+            url = f"https://api.telegram.org/bot{token}/sendMessage"
         # Remove shell escape artifacts: \? \= \& \% before query chars
         url = re.sub(r"\\([?=&%])", r"\1", url)
         try:

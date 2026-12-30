@@ -99,6 +99,8 @@ class ContentAnalyzer:
         """
         profile = await self.classifier.resolve(item)
         assert item.processing is not None, "ContentClassifier.resolve must initialize processing"
+        if self.throttle_sec > 0 and item.processing.classification.method == "ai_match":
+            await asyncio.sleep(self.throttle_sec)
         item.processing.artifacts.clear()
 
         selected_content = select_content(
